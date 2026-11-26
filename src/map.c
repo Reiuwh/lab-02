@@ -1,3 +1,4 @@
+#include"entity.h"
 #include "map.h"
 #include"player.h"
 #include <stdlib.h>
@@ -8,10 +9,11 @@
 // Функция для освобождения памяти (чтобы не было утечек)
 void free_map(struct Map* map) {
 	if (map == NULL) return;
-	for (int i = 0; i < map->height; i++) {
-		free(map->field[i]); // освобождаем каждую строку
-	}
+	for (int i = 0; i < map->height; i++) free(map->field[i]);
 	free(map->field);
+
+	free_entities(map->entities); //отчищаем массив сущностей
+	printf("Память структуры по адресу %p отчищена\n", (void*)map);
 	free(map);// освобождаем сам массив указателей
 }
 
@@ -68,6 +70,20 @@ struct Map* generate_dungeon(int depth) {
 	} while (map->stairs_down_x == map->hero_x && map->stairs_down_y == map->hero_y);
 	map->field[map->stairs_down_y][map->stairs_down_x] = 'D';
 
+	map->entity_count = (map->width * map->height) / 10; //генерим объекты (10% от карты)
+	map->entities = generate_entities(map->entity_count, depth);
+
+	for (int i = 0;i < map->entity_count;i++) {
+		int ex, ey; //врем переменные для коорд х и у объекта
+		do { //ищеме своб место 
+			ex = rand() % (map->width - 2) + 1;
+			ey = rand() % (map->height - 2) + 1;
+		} while (map->field[ey][ex] != '.'); //ищем путую клетку
+
+		map->entities[i].x = ex;//зап ее коор внутрь структуры обьекта
+		map->entities[i].y = ey;
+		map->field[ey][ex] = map->entities[i].symbol; //рисуем их на сетке
+	}
 	return map; // возвращаем готовую карту
 }
 // отрисовка карты на экране
@@ -221,6 +237,9 @@ void start_adventure(struct GameState* game) {
 			_getch();
 			continue;
 		}
+
+		
+		
 		if (game->player->stamina <= 0 || game->current_hour == 2) {
 			printf("\n========================================================\n");
 			printf("Вы упали без сил! Спасательная служба доставила вас домой.\n");

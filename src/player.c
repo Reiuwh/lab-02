@@ -177,6 +177,8 @@ struct Player* create_player(const char* name) {
 	player->x = 0;
 	player->y = 0;
 	player->map_drawn = 0;
+	player->attack = 5;
+	player->defense = 2;
 
 	for (int i = 0; i < Inventory_size; i++) {
 		player->inventory[i] = EMPTY_ITEM;

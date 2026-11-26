@@ -6,6 +6,7 @@
 #define MAX_MAP_SIZE 30
 #define BASE_GOLD_REWARD 10
 
+struct Entity;
 
 void free_map(struct Map* map);
 struct Map* generate_dungeon(int depth);
@@ -34,6 +35,9 @@ struct Map {
 	int stairs_down_y;
 	int stairs_up_x;
 	int stairs_up_y;
+
+	struct Entity* entities;
+	int entity_count;
 
 };
 

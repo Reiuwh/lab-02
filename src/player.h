@@ -27,6 +27,8 @@ struct Player {
 	int x, y;
 	int inventory[Inventory_size];
 	int map_drawn;
+	int attack;
+	int defense;
 };
 
 struct Player* create_player(const char* name);
