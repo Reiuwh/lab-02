@@ -25,7 +25,7 @@ void time_menu(struct GameState* game) {
 			break;
 		case 1:
 			show_time(game->current_day, game->current_hour);
-
+			break;
 		case 2:
 			skip_time(&game->current_day, &game->current_hour);
 			break;

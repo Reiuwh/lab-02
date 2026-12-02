@@ -21,5 +21,6 @@ struct Entity {
 struct Entity* generate_entities(int count, int depth);
 void free_entities(struct Entity* entities);
 int interact_with_entity(struct Player* player, struct Entity* ent, char* event_msg);
+void move_monsters(struct Map* map, struct Player* player, char* event_msg);
 
 #endif

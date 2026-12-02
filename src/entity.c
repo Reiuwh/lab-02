@@ -1,5 +1,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include"entity.h"
+#include"map.h"
 #include<stdlib.h>
 #include<stdio.h>
 #include<string.h>
@@ -54,12 +55,12 @@ void free_entities(struct Entity* entities) {
 		free(entities);
 	}
 }
-int interact_with_entity(struct Player* player, struct Entity* ent, char* event_msg) {
+int interact_with_entity(struct Player* player, struct Entity* ent, char* last_event) {
 	if (ent == NULL || !ent->is_alive) return 1;// ес обект нет/мертв  - игрок проходит(возвр 1)
 
 	if (ent->type == ENT_TREE || ent->type == ENT_ROCK) {
 		ent->hp -= player->attack; //отним у дерев здоровье = атк игрока
-		printf(event_msg, "Вы ударили объект.Осталось прочности: %d", ent->hp > 0 ? ent->hp : 0);
+		sprintf(last_event, "Вы ударили объект.Осталось прочности: %d", ent->hp > 0 ? ent->hp : 0);
 
 		if (ent->hp <= 0) { //ес прочность на 0 - объект уничтожен
 			ent->is_alive = 0;
@@ -67,12 +68,12 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* event_
 			for (int i = 0; i < Inventory_size; i++) { // ищеи 1-ый пустой слот в рюкзаке
 				if (player->inventory[i] == EMPTY_ITEM) {
 					player->inventory[i] = ent->drop_item_id; //кладем предмет
-					printf(event_msg, "Вы разрушили объект и получили предмет (%d)!", ent->drop_item_id);
+					sprintf(last_event, "Вы разрушили объект и получили предмет (%d)!", ent->drop_item_id);
 					placed = 1;
 					break;
 				}
 			}
-			if (!placed)printf(event_msg, "Рюкзак полон!Ресурс потерян(("); //если нет места
+			if (!placed)sprintf(last_event, "Рюкзак полон!Ресурс потерян(("); //если нет места
 		}
 		return 0; //ударил дерево но не прошел на его клетку
 	}
@@ -80,35 +81,76 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* event_
 		ent->is_alive = 0; //аптечка исчезает
 		player->hp += 20; //лечим игрока
 		if (player->hp > player->max_hp) player->hp = player->max_hp; //не выше макс хп
-		printf(event_msg, "Вы подобрали аптечку и восстановили здоровье!");
+		sprintf(last_event, "Вы подобрали аптечку и восстановили здоровье!");
 		return 1;
 	}
 
-		if (ent->type == ENT_MONSTER) { 
-			int player_dmg = player->attack - (ent->defense / 2); //считаем урок игрока
-			if (player_dmg < 1)player_dmg = 1; //мин 1 урон
-			ent->hp -= player_dmg; //бьем монстра
+	if (ent->type == ENT_MONSTER) {
+		int player_dmg = player->attack - (ent->defense / 2); //считаем урок игрока
+		if (player_dmg < 1)player_dmg = 1; //мин 1 урон
+		ent->hp -= player_dmg; //бьем монстра
 
-			printf(event_msg, "Вы ударили понстра на %d!", player_dmg);
+		sprintf(last_event, "Вы ударили понстра на %d!", player_dmg);
 
-			//если убили монстра
-			if (ent->hp <= 0) {
-				ent->is_alive = 0; //он умирает
-				player->gold += 15;
-				printf(event_msg, "Вы победили монстра монстра!Получено золото.");
-				return 1; //игрок шагает на осв клетку
-			}
-			else {
-				int mon_dmg = ent->attack - (player->defense / 2); //считаем урон монстра
-				if (mon_dmg < 1) mon_dmg = 1;
-				player->hp -= mon_dmg; //отнимаеем хп у игрока
-
-				//дописываем к событию инфу об ответном ударе
-				char temp[100];
-				printf(temp, "Монстр ударил вас на %d!", mon_dmg);
-				strcat(event_msg, temp);
-			}
-			return 0; //возвращаем 0: идет бой, игрок не дваигается с места
+		//если убили монстра
+		if (ent->hp <= 0) {
+			ent->is_alive = 0; //он умирает
+			player->gold += 15;
+			sprintf(last_event, "Вы победили монстра монстра!Получено золото.");
+			return 1; //игрок шагает на осв клетку
 		}
+		else {
+			int mon_dmg = ent->attack - (player->defense / 2); //считаем урон монстра
+			if (mon_dmg < 1) mon_dmg = 1;
+			player->hp -= mon_dmg; //отнимаеем хп у игрока
+
+			//дописываем к событию инфу об ответном ударе
+			char temp[100];
+			printf(temp, "Монстр ударил вас на %d!", mon_dmg);
+			strcat(last_event, temp);//отвтный удар
+		}
+		return 0; //возвращаем 0: идет бой, игрок не дваигается с места
+	}
 		return 0;
 	}
+void move_monsters(struct Map* map, struct Player* player, char* last_event) {
+	for (int i = 0;i < map->entity_count;i++) { //проходимся по сущностям
+		if (!map->entities[i].is_alive || map->entities[i].type != ENT_MONSTER) { //мертва/не монст - пропуск
+			continue;
+		}
+		//проверка стоит ли монстр рядом с игроком
+		int dist_x = abs(map->entities[i].x - map->hero_x);
+		int dist_y = abs(map->entities[i].y - map->hero_y);
+		if (dist_x <= 1 && dist_y <= 1) {
+			continue;
+		}
+		//выбираем случ направление 
+		int dir = rand() % 4;
+		int dx = 0,dy = 0;
+		if (dir == 0)dy = -1;
+		else if (dir == 1) dy = 1;
+		else if (dir == 2) dx = -1;
+		else if (dir == 3) dx = 1;
+
+		int new_x = map->entities[i].x + dx;
+		int new_y = map->entities[i].y + dy;
+
+		if (new_x == map->hero_x && new_y == map->hero_y) { //если монстр шагает на клетку игрока - он атакует
+			int dmg = map->entities[i].attack - (player->defense / 2);
+			if (dmg < 1)dmg = 1;
+			player->hp -= dmg;
+			sprintf(last_event, "Монстр напал на вас и нанес %d урона!", dmg);
+			continue;
+		}
+		//проверка не выходит ли мнстр за карту
+		if (new_x > 0 && new_y < map->width - 1 && new_y > 0 && new_y < map->height - 1) {
+			if (map->field[new_y][new_x] == '.') {
+				//стираем со стр места
+				map->field[map->entities[i].y][map->entities[i].x] = '.';
+				map->entities[i].x = new_x;
+				map->entities[i].y = new_y;
+				map->field[new_y][new_x] = map->entities[i].symbol; //рис на нов месте
+			}
+		}
+	}
+}

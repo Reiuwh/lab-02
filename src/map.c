@@ -1,3 +1,4 @@
+#define _CRT_SECURE_NO_WARNINGS
 #include"entity.h"
 #include "map.h"
 #include"player.h"
@@ -46,9 +47,7 @@ struct Map* generate_dungeon(int depth) {
 			}
 			else {
 				int r = rand() % 100;
-				if (r < 10) map->field[y][x] = 'T';       // 10% деревья
-				else if (r < 20) map->field[y][x] = 'R';  // 10% камни
-				else if (r < 30) map->field[y][x] = '~';  // 10% лед
+				if (r < 10) map->field[y][x] = '~';  // 10% лед
 				else map->field[y][x] = '.';              //  пол
 			}
 		}
@@ -115,7 +114,7 @@ void print_map(struct Map* map, struct GameState* game) {
 int is_blocked(struct Map* map, int x, int y) {
 	// сначала проверяем границы, иначе обратимся к памяти за пределами карты
 	if (x < 0 || x >= map->width || y < 0 || y >= map->height) return 1;
-	if (map->field[y][x] == '#' || map->field[y][x] == 'T' || map->field[y][x] == 'R') return 1;
+	if (map->field[y][x] == '#') return 1; //блок ток на стены
 	return 0;
 }
 
@@ -131,25 +130,29 @@ void start_adventure(struct GameState* game) {
 
 	int game_over = 0;
 	int is_mapped = 0;//нарисована ли карта на этом этаже
+	char last_event[256] = "Вы вошли в подземелье..."; //для лога событий
 
 	while (!game_over) {
 		print_map(map,game);
+		printf("Последнее событие: %s\n", last_event);
+
+		last_event[0] = '\0';//очищяем лог 
 
 		char key = _getch();
 		if (key >= 'a' && key <= 'z') key -= 32; //превращает маленькую букву в большую (разница в таблице символов 32), чтобы работали и w, и W
 
 		if (key == 'M') {
 			if (is_mapped) {
-				printf("\n Вы уже зарисовали карту этого этажа!(нажмите любую клавишу)\n");
+				sprintf(last_event,"Вы уже зарисовали карту этого этажа!(нажмите любую клавишу)");
 			}
 			else if (game->player->stamina < 5) {
-				printf("\n Не хватает выносливости!Нужно 5!!(нажмите любую клавишу)\n");
+				sprintf(last_event,"Не хватает выносливости!Нужно 5!!(нажмите любую клавишу)");
 			}
 			else {
 				game->player->stamina -= 5;
 				game->player->map_drawn++;
 				is_mapped = 1;
-				printf("\n Вы потратили 5 стамины и зарисовали карту!(Всего карт: %d)(нажмите любую клавишу)\n", game->player->map_drawn);
+				sprintf(last_event,"Вы потратили 5 стамины и зарисовали карту!(Всего карт: %d)(нажмите любую клавишу)", game->player->map_drawn);
 			}
 			_getch();
 			continue;
@@ -161,7 +164,7 @@ void start_adventure(struct GameState* game) {
 				game_over = 1;
 			}
 			else {
-				printf("\n Вы не на лестнице вверх! Нельзя выйти.\n");
+				sprintf(last_event,"Вы не на лестнице вверх! Нельзя выйти.");
 				_getch();
 			}
 			continue;
@@ -176,42 +179,64 @@ void start_adventure(struct GameState* game) {
 		else if (key == 'A') { new_x--; dx = -1; }
 		else if (key == 'D') { new_x++; dx = 1; }
 		else continue;
+		
+		int can_move = 1;//можем ли идти
 
-		// если идти некуда, просто ждём следующую клавишу
-		if (is_blocked(map, new_x, new_y)) continue;
-
-		//расход стамины за шаг
-		int stamina_cost = 1;
-		if (map->biome == BIOME_SWAMP) {
-			stamina_cost = 2; // в топи шаг -2
-		}
-		game->player->stamina -= stamina_cost;
-
-
-		// возвращаем на старое место то, что там было
-		map->field[map->hero_y][map->hero_x] = under;
-
-		// Переходим на новую клетку
-		map->hero_x = new_x;
-		map->hero_y = new_y;
-
-
-		// Если встали на лёд, скользим в том же направлении
-		while (map->field[map->hero_y][map->hero_x] == '~') {
-			int next_x = map->hero_x + dx;
-			int next_y = map->hero_y + dy;
-
-			// Впереди препятствие: останавливаемся на льду
-			if (is_blocked(map,next_x, next_y)) break;
-
-			// Иначе делаем ещё один шаг
-			map->hero_x = next_x;
-			map->hero_y = next_y;
+		struct Entity* target_ent = NULL;
+		for (int i = 0; i < map->entity_count;i++) {
+			if (map->entities[i].is_alive && map->entities[i].x == new_x && map->entities[i].y == new_y) {
+				target_ent = &map->entities[i];
+				break;
+			}
 		}
 
-		// запоминаем, что на новой клетке, и ставим туда героя
-		under = map->field[map->hero_y][map->hero_x];
-		map->field[map->hero_y][map->hero_x] = '@';
+		if (target_ent != NULL) {
+			if (game->player->stamina < 2) {
+				sprintf(last_event, "Не хватает стамины для действия!(нужно 2)");
+				can_move = 0;
+			}
+			else {
+				game->player->stamina -= 2; //-2 на взаимодействие с чем то
+				can_move = interact_with_entity(game->player, target_ent, last_event);
+				//если объект уничтожен - стираем с карты
+				if (target_ent->is_alive == 0) {
+					map->field[target_ent->y][target_ent->x] = '.';
+				}
+			}
+		}
+		else {
+			if (is_blocked(map, new_x, new_y)) {
+				sprintf(last_event, "Там стена!");
+				can_move = 0;
+			}
+			else {
+				int stamina_cost = (map->biome == BIOME_SWAMP) ? 2 : 1; //тратим стамину с учетом биома
+				game->player->stamina -= stamina_cost;
+			}
+		}
+		if (can_move) {
+			map->field[map->hero_y][map->hero_x] = under;
+			map->hero_x = new_x;
+			map->hero_y = new_y;
+
+
+			// Если встали на лёд, скользим в том же направлении
+			while (map->field[map->hero_y][map->hero_x] == '~') {
+				int next_x = map->hero_x + dx;
+				int next_y = map->hero_y + dy;
+
+				// Впереди препятствие: останавливаемся на льду
+				if (is_blocked(map, next_x, next_y)) break;
+
+				// Иначе делаем ещё один шаг
+				map->hero_x = next_x;
+				map->hero_y = next_y;
+			}
+
+			// запоминаем, что на новой клетке, и ставим туда героя
+			under = map->field[map->hero_y][map->hero_x];
+			map->field[map->hero_y][map->hero_x] = '@';
+		}
 
 		// Дошли до лестницы вниз: строим новый этаж
 		if (under == 'D') {
@@ -223,8 +248,6 @@ void start_adventure(struct GameState* game) {
 			if (map->biome == BIOME_CRYSTAL) reward *= 3;
 			game->player->gold += reward;
 
-			printf("\n Вы спустились на глубину %d!Получено %d золота. (нажмите клавишу)\n", map->depth + 1,reward);
-
 			free_map(map);   // старую карту больше не нужно хранить
 			depth++;
 			map = generate_dungeon(depth);
@@ -233,14 +256,14 @@ void start_adventure(struct GameState* game) {
 			under = map->field[map->hero_y][map->hero_x];
 			map->field[map->hero_y][map->hero_x] = '@';
 			is_mapped = 0; //можно рисовать карту снова
-			printf("\n Вы спустились на глубину %d!\n", depth);
+			sprintf(last_event, " Вы спустились на глубину %d!Получено %d золота. (нажмите клавишу)", map->depth + 1, reward);
 			_getch();
 			continue;
 		}
-
 		
+		move_monsters(map, game->player, last_event);
 		
-		if (game->player->stamina <= 0 || game->current_hour == 2) {
+		if (game->player->hp <= 0 || game->player->stamina <= 0 || game->current_hour == 2) {
 			printf("\n========================================================\n");
 			printf("Вы упали без сил! Спасательная служба доставила вас домой.\n");
 			printf("За услуги списана половина заработанного золота.\n");
@@ -250,8 +273,6 @@ void start_adventure(struct GameState* game) {
 			game_over = 1;
 			_getch();
 		}
-
-		map->field[map->hero_y][map->hero_x] = '@';
 	}
 
 	free_map(map);
