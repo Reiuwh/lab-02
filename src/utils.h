@@ -1,10 +1,11 @@
 #ifndef UTILS_H
 #define UTILS_H
-
 #define Inventory_size 10
 #define MAX_ITEMS  10
 #define MAX_NAME_LEN 32
 #define EMPTY_ITEM 0
+
+struct Player;
 
 struct GameState {
 	struct Player* player;

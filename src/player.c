@@ -123,8 +123,6 @@ void clean_trash(int inv[]) {
 // ФУНКЦИЯ ПОИСКА ПРЕДМЕТА ПО НАЗВАНИЮ(Пункт 7)
 void search_item_by_name(struct Player* player, char item_names[][MAX_NAME_LEN]) {
 	char search_name[MAX_NAME_LEN];// Сюда запишем название для поиска
-	getchar();
-
 
 	safe_input_string("Введите название предмета: ", search_name, MAX_NAME_LEN);
 

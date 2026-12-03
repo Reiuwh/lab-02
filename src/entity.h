@@ -1,5 +1,5 @@
-#ifndef ENITY_H
-#define ENITY_H
+#ifndef ENTITY_H
+#define ENTITY_H
 #include"player.h"
 
 struct Map;
@@ -20,7 +20,7 @@ struct Entity {
 
 struct Entity* generate_entities(int count, int depth);
 void free_entities(struct Entity* entities);
-int interact_with_entity(struct Player* player, struct Entity* ent, char* event_msg);
-void move_monsters(struct Map* map, struct Player* player, char* event_msg);
+int interact_with_entity(struct Player* player, struct Entity* ent, char* last_event,char item_names[][MAX_NAME_LEN]);
+void move_monsters(struct Map* map, struct Player* player, char* last_event);
 
 #endif

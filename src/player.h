@@ -10,7 +10,7 @@
 void show_inventory(int inv[], char names[][MAX_NAME_LEN]);
 void put_item(int inv[]);
 void discard_item(int inv[]);
-void search_item_by_name();
+void search_item_by_name(struct Player* player,char item_names[][MAX_NAME_LEN]);
 void clean_trash(int inv[]);
 void destroy_player(struct Player* player);
 void show_player_card(struct GameState* game);

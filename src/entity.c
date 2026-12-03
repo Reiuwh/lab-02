@@ -55,7 +55,7 @@ void free_entities(struct Entity* entities) {
 		free(entities);
 	}
 }
-int interact_with_entity(struct Player* player, struct Entity* ent, char* last_event) {
+int interact_with_entity(struct Player* player, struct Entity* ent, char* last_event, char item_names[][MAX_NAME_LEN]) {
 	if (ent == NULL || !ent->is_alive) return 1;// ес обект нет/мертв  - игрок проходит(возвр 1)
 
 	if (ent->type == ENT_TREE || ent->type == ENT_ROCK) {
@@ -68,7 +68,7 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 			for (int i = 0; i < Inventory_size; i++) { // ищеи 1-ый пустой слот в рюкзаке
 				if (player->inventory[i] == EMPTY_ITEM) {
 					player->inventory[i] = ent->drop_item_id; //кладем предмет
-					sprintf(last_event, "Вы разрушили объект и получили предмет (%d)!", ent->drop_item_id);
+					sprintf(last_event, "Вы разрушили объект и получили предмет (%s)!", item_names[ent->drop_item_id]);
 					placed = 1;
 					break;
 				}
@@ -96,7 +96,32 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 		if (ent->hp <= 0) {
 			ent->is_alive = 0; //он умирает
 			player->gold += 15;
-			sprintf(last_event, "Вы победили монстра монстра!Получено золото.");
+
+			//шанс выпадения трофня
+			if (rand() % 100 < 40) {//40% шанс что выпадет трофе
+				int trophy_id = 6;
+				int placed = 0;
+				//ищем свобод слот
+				for (int i = 0;i < Inventory_size;i++) {
+					if (player->inventory[i] == EMPTY_ITEM) {
+						player->inventory[i] = trophy_id;
+						placed = 1;
+						break;
+					}
+
+				}
+				if (placed) {
+					sprintf(last_event, "Вы победили монстра и получили 15 золота и трофей (алмаз).");
+				}
+				else {
+					sprintf(last_event, "Вы победили монстра! Получено 15 золота, но рюкзак полон.");
+					return 1;
+				}
+			}
+			else {
+				sprintf(last_event, "Вы победили монстра! Получено 15 золото.");
+			}
+
 			return 1; //игрок шагает на осв клетку
 		}
 		else {
@@ -105,14 +130,13 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 			player->hp -= mon_dmg; //отнимаеем хп у игрока
 
 			//дописываем к событию инфу об ответном ударе
-			char temp[100];
-			printf(temp, "Монстр ударил вас на %d!", mon_dmg);
-			strcat(last_event, temp);//отвтный удар
+			sprintf(last_event, "Монстр ударил вас на %d!Он ответил на %d!",player_dmg, mon_dmg);
+			return 0;
 		}
-		return 0; //возвращаем 0: идет бой, игрок не дваигается с места
 	}
-		return 0;
-	}
+	return 0; //возвращаем 0: идет бой, игрок не дваигается с места
+}
+	
 void move_monsters(struct Map* map, struct Player* player, char* last_event) {
 	for (int i = 0;i < map->entity_count;i++) { //проходимся по сущностям
 		if (!map->entities[i].is_alive || map->entities[i].type != ENT_MONSTER) { //мертва/не монст - пропуск
@@ -143,7 +167,7 @@ void move_monsters(struct Map* map, struct Player* player, char* last_event) {
 			continue;
 		}
 		//проверка не выходит ли мнстр за карту
-		if (new_x > 0 && new_y < map->width - 1 && new_y > 0 && new_y < map->height - 1) {
+		if (new_x > 0 && new_x < map->width - 1 && new_y > 0 && new_y < map->height - 1) {
 			if (map->field[new_y][new_x] == '.') {
 				//стираем со стр места
 				map->field[map->entities[i].y][map->entities[i].x] = '.';

@@ -120,7 +120,11 @@ int is_blocked(struct Map* map, int x, int y) {
 
 void start_adventure(struct GameState* game) {
 	if (game->player == NULL) return;
-
+	//счетчик для дневника
+	int trees_get = 0;
+	int rock_get = 0;
+	int monsters_defeated = 0;
+	char exit_reason[100] = "Неизвестно";
 	int depth = 1;
 
 	struct Map* map = generate_dungeon(depth);
@@ -160,6 +164,7 @@ void start_adventure(struct GameState* game) {
 		if (key == 'Q') {
 			if (under == 'U') {   // выйти можно, только стоя на лестнице вверх
 				printf("\n Вы благополучно выбрались из подземелья!\n");
+				strcpy(exit_reason , "Штатный выход(через лестницу)");
 				system("pause");
 				game_over = 1;
 			}
@@ -197,7 +202,23 @@ void start_adventure(struct GameState* game) {
 			}
 			else {
 				game->player->stamina -= 2; //-2 на взаимодействие с чем то
-				can_move = interact_with_entity(game->player, target_ent, last_event);
+
+				int was_alive = target_ent->is_alive; //запоминаем кем был объект и был ли он жив
+				enum EntityType ent_type = target_ent->type;
+
+				can_move = interact_with_entity(game->player, target_ent, last_event, game->item_names);
+
+				if (was_alive == 1 && target_ent->is_alive == 0) {
+					if (ent_type == ENT_MONSTER) {
+						monsters_defeated++;
+					}
+					else if (ent_type == ENT_TREE) {
+						trees_get++;
+					}
+					else if (ent_type == ENT_ROCK) {
+						rock_get++;
+					}
+				}
 				//если объект уничтожен - стираем с карты
 				if (target_ent->is_alive == 0) {
 					map->field[target_ent->y][target_ent->x] = '.';
@@ -256,7 +277,7 @@ void start_adventure(struct GameState* game) {
 			under = map->field[map->hero_y][map->hero_x];
 			map->field[map->hero_y][map->hero_x] = '@';
 			is_mapped = 0; //можно рисовать карту снова
-			sprintf(last_event, " Вы спустились на глубину %d!Получено %d золота. (нажмите клавишу)", map->depth + 1, reward);
+			sprintf(last_event, " Вы спустились на глубину %d!Получено %d золота. (нажмите клавишу)", map->depth , reward);
 			_getch();
 			continue;
 		}
@@ -268,13 +289,44 @@ void start_adventure(struct GameState* game) {
 			printf("Вы упали без сил! Спасательная служба доставила вас домой.\n");
 			printf("За услуги списана половина заработанного золота.\n");
 			printf("==========================================================\n");
+
+			strcpy(exit_reason, "Обморок");
 			game->player->gold /= 2;
 			game->player->stamina = 0;
 			game_over = 1;
 			_getch();
 		}
 	}
-
+	FILE* diary = fopen("diary.txt", "a");
+	if (diary != NULL) {
+		fprintf(diary, "\n=== ОТЧЕТ О ПОХОДЕ ===\n");
+		fprintf(diary, "Фермер: %s\n", game->player->farmer_name);
+		fprintf(diary, "Завершение похода: %s\n", exit_reason);
+		fprintf(diary, "День: %d, Время: %02d:00, Достигнутая глубина: %d\n",
+			game->current_day, game->current_hour, map->depth);
+		FILE* diary = fopen("diary.txt", "a");
+ if (diary != NULL) {
+  fprintf(diary, "\n=== ОТЧЕТ О ПОХОДЕ ===\n");
+  fprintf(diary, "Фермер: %s\n", game->player->farmer_name);
+  fprintf(diary, "Завершение похода: %s\n", exit_reason);
+  fprintf(diary, "День: %d, Время: %02d:00, Достигнутая глубина: %d\n", 
+   game->current_day, game->current_hour, map->depth);
+  fprintf(diary, "Срублено деревьев : %d\n", trees_get);
+  fprintf(diary, "Добыто камней: %d\n", rock_get);
+  fprintf(diary, "Побеждено монстров: %d\n", monsters_defeated);
+  fprintf(diary, "======================\n\n");
+  fclose(diary);
+  printf("\n [Отчет о походе автоматически дозаписан в diary.txt]\n");
+ } else {
+  printf("\n Ошибка: не удалось открыть diary.txt для записи отчета.\n");
+ }
+		fprintf(diary, "Побеждено монстров: %d\n", monsters_defeated);
+		fprintf(diary, "======================\n\n");
+		fclose(diary);
+		printf("\n [Отчет о походе автоматически дозаписан в diary.txt]\n");
+	}
+	else {
+		printf("\n Ошибка: не удалось открыть diary.txt для записи отчета.\n");
+	}
 	free_map(map);
 }
-
