@@ -249,6 +249,21 @@ void start_adventure(struct GameState* game) {
 				// Впереди препятствие: останавливаемся на льду
 				if (is_blocked(map, next_x, next_y)) break;
 
+				// Проверяем есть ли впереди объекта
+				int has_entity = 0;
+				for (int i = 0; i < map->entity_count; i++) {
+					if (map->entities[i].is_alive &&
+						map->entities[i].x == next_x &&
+						map->entities[i].y == next_y) {
+						has_entity = 1;
+						break;
+					}
+				}
+
+				if (has_entity) {
+					break;
+				}
+
 				// Иначе делаем ещё один шаг
 				map->hero_x = next_x;
 				map->hero_y = next_y;
