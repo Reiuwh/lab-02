@@ -90,7 +90,7 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 		if (player_dmg < 1)player_dmg = 1; //мин 1 урон
 		ent->hp -= player_dmg; //бьем монстра
 
-		sprintf(last_event, "Вы ударили понстра на %d!", player_dmg);
+		sprintf(last_event, "Вы ударили монстра на %d!", player_dmg);
 
 		//если убили монстра
 		if (ent->hp <= 0) {

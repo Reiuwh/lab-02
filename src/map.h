@@ -40,5 +40,8 @@ struct Map {
 	int entity_count;
 
 };
+void render_game(struct Map* map, struct GameState* game, const char* last_event);
+char player_input();
+void update_game(struct Map** map_new, struct GameState* game, char key, char* last_event, int* is_mapped, int* game_over, int* depth,int*trees_get,int*rock_get,int*monsters_defeated,char* exit_reason);
 
 #endif
