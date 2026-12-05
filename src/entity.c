@@ -123,15 +123,7 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 			}
 
 			return 1; //игрок шагает на осв клетку
-		}
-		else {
-			int mon_dmg = ent->attack - (player->defense / 2); //считаем урон монстра
-			if (mon_dmg < 1) mon_dmg = 1;
-			player->hp -= mon_dmg; //отнимаеем хп у игрока
-
-			//дописываем к событию инфу об ответном ударе
-			sprintf(last_event, "Монстр ударил вас на %d!Он ответил на %d!",player_dmg, mon_dmg);
-			return 0;
+		
 		}
 	}
 	return 0; //возвращаем 0: идет бой, игрок не дваигается с места
@@ -146,6 +138,14 @@ void move_monsters(struct Map* map, struct Player* player, char* last_event) {
 		int dist_x = abs(map->entities[i].x - map->hero_x);
 		int dist_y = abs(map->entities[i].y - map->hero_y);
 		if (dist_x <= 1 && dist_y <= 1) {
+			int mon_dmg = map->entities[i].attack - (player->defense / 2); //считаем урон монстра
+			if (mon_dmg < 1) mon_dmg = 1;
+			player->hp -= mon_dmg; //отнимаеем хп у игрока
+
+			//дописываем к событию инфу об ответном ударе
+			char temp[100];
+			sprintf(temp, "Монстр напал на вас и нанес %d урона!", mon_dmg);
+			strcat(last_event, temp);
 			continue;
 		}
 		//выбираем случ направление 

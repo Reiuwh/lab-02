@@ -193,6 +193,8 @@ struct Player* recreate_player(struct Player* player) {
 		}
 		destroy_player(player);
 	}
+remove("diary.txt"); 
+
 char name[MAX_NAME_LEN];
 safe_input_string("Введите имя персонажа: ", name, MAX_NAME_LEN);
 if (strlen(name) == 0) {
