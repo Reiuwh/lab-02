@@ -181,6 +181,7 @@ struct Player* create_player(const char* name) {
 	for (int i = 0; i < Inventory_size; i++) {
 		player->inventory[i] = EMPTY_ITEM;
 	}
+	init_stats(&player->stats);
 	return player;
 
 }
@@ -208,6 +209,7 @@ void destroy_player(struct Player* player){
 	if (player == NULL) {
 		return;
 	}
+	print_stats(&player->stats);
 	printf("Память структуры по адресу %p отчищена \n" , (void*)player);
 	free(player);
 	player = NULL; //обнуляем указатель чтоб избежать исп освобожд памяти в будущем
@@ -240,4 +242,41 @@ void show_player_card(struct GameState* game) {
 	}
 	printf("=======================================\n");
 
+}
+
+void init_stats(struct Stats* s) {
+	if (s == NULL) return;
+	s->total_steps = 0;
+	s->total_rocks = 0;
+	s->total_trees = 0;
+	s->total_heals = 0;
+	s->total_monsters = 0;
+	s->max_depth = 0;
+	s->max_dmg_dealt = 0;
+	s->max_dmg_taken = 0;
+	s->min_floor_time = 0.0;
+	s->total_play_time = 0.0;
+}
+void print_stats(struct Stats* s) {
+	if (s == NULL) return;
+	printf("\n========= СТАТИСТИКА ГЕРОЯ ==========\n");
+	printf("Шагов сделано: %d\n", s->total_steps);
+	printf("Деревьев срублено: %d\n", s->total_trees);
+	printf("Камней добыто : %d\n", s->total_rocks);
+	printf("Аптечек собрано: %d\n", s->total_heals);
+	printf("Монстров побеждено: %d\n", s->total_monsters);
+	printf("Максимальная глубина: %d\n", s->max_depth);
+	printf("Макс. нанесенный урон: %d\n", s->max_dmg_dealt);
+	printf("Макс. полученный урон: %d\n", s->max_dmg_taken);
+
+	if (s->min_floor_time > 0.0) {
+		printf("Рекорд скорости этажа: %.0f сек.\n", s->min_floor_time);
+	}
+	else {
+		printf("Рекорд скорости этажа: пока нет\n");
+	}
+
+	printf("Всего времени в игре: %.0f сек (%.1f мин)\n", s->total_play_time, s->total_play_time / 60.0);
+
+	printf("===============================================\n");
 }

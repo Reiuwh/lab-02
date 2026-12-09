@@ -16,7 +16,21 @@ void destroy_player(struct Player* player);
 void show_player_card(struct GameState* game);
 void sell_maps(struct GameState* game);
 void rest_and_sleep(struct GameState* game);
+void init_stats(struct Stats* s);
+void print_stats(struct Stats* s);
 
+struct Stats {
+	int total_steps;
+	int total_rocks;
+	int total_trees;
+	int total_heals;
+	int total_monsters;
+	int max_depth;
+	int max_dmg_dealt;
+	int max_dmg_taken;
+	double min_floor_time;
+	double total_play_time;
+};
 struct Player {
 	char farmer_name[MAX_NAME_LEN];
 	int hp;
@@ -29,6 +43,7 @@ struct Player {
 	int map_drawn;
 	int attack;
 	int defense;
+	struct Stats stats;
 };
 
 struct Player* create_player(const char* name);
