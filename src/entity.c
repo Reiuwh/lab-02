@@ -73,6 +73,12 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 					break;
 				}
 			}
+			if (placed) {
+				if (ent->type == ENT_TREE)
+					player->stats.total_trees++; //сч дерев
+				else if (ent->type == ENT_ROCK)
+					player->stats.total_rocks++; //сч камней
+			}
 			if (!placed)sprintf(last_event, "Рюкзак полон!Ресурс потерян(("); //если нет места
 		}
 		return 0; //ударил дерево но не прошел на его клетку
@@ -81,6 +87,7 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 		ent->is_alive = 0; //аптечка исчезает
 		player->hp += 20; //лечим игрока
 		if (player->hp > player->max_hp) player->hp = player->max_hp; //не выше макс хп
+		player->stats.total_heals++; //сч аптечек
 		sprintf(last_event, "Вы подобрали аптечку и восстановили здоровье!");
 		return 1;
 	}
@@ -91,10 +98,14 @@ int interact_with_entity(struct Player* player, struct Entity* ent, char* last_e
 		ent->hp -= player_dmg; //бьем монстра
 
 		sprintf(last_event, "Вы ударили монстра на %d!", player_dmg);
+		if (player_dmg > player->stats.max_dmg_dealt) { //сч макс урона
+			player->stats.max_dmg_dealt = player_dmg;
+		}
 
 		//если убили монстра
 		if (ent->hp <= 0) {
 			ent->is_alive = 0; //он умирает
+			player->stats.total_monsters++; //счетчик уб монстров
 			player->gold += 15;
 
 			//шанс выпадения трофня
@@ -141,6 +152,9 @@ void move_monsters(struct Map* map, struct Player* player, char* last_event) {
 			int mon_dmg = map->entities[i].attack - (player->defense / 2); //считаем урон монстра
 			if (mon_dmg < 1) mon_dmg = 1;
 			player->hp -= mon_dmg; //отнимаеем хп у игрока
+			if (mon_dmg > player->stats.max_dmg_taken){ //счетчик макс урона
+				player->stats.max_dmg_taken = mon_dmg;
+			} 
 
 			//дописываем к событию инфу об ответном ударе
 			char temp[100];
@@ -163,6 +177,9 @@ void move_monsters(struct Map* map, struct Player* player, char* last_event) {
 			int dmg = map->entities[i].attack - (player->defense / 2);
 			if (dmg < 1)dmg = 1;
 			player->hp -= dmg;
+			if (dmg > player->stats.max_dmg_taken) { // счетчик макс урона
+				player->stats.max_dmg_taken = dmg;
+			}
 			sprintf(last_event, "Монстр напал на вас и нанес %d урона!", dmg);
 			continue;
 		}

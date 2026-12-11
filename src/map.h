@@ -30,6 +30,7 @@ struct Map {
 
 	int hero_x;
 	int hero_y;
+	int under_hero;
 
 	int stairs_down_x;
 	int stairs_down_y;

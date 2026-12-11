@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <conio.h>
+#include <time.h>
 
 
 // Функция для освобождения памяти (чтобы не было утечек)
@@ -61,6 +62,7 @@ struct Map* generate_dungeon(int depth) {
 	map->stairs_up_x = map->hero_x;
 	map->stairs_up_y = map->hero_y;
 	map->field[map->hero_y][map->hero_x] = 'U'; // Сначала ставим лестницу
+	map->under_hero = 'U';
 
 	// ставим лестницу вниз (D) в другое случайное место
 	do {
@@ -147,7 +149,7 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 		return;
 	}
 	if (key == 'Q') {
-		if (map->field[map->hero_y][map->hero_x] == 'U') {   // выйти можно, только стоя на лестнице вверх
+		if (map->under_hero == 'U') {   // выйти можно, только стоя на лестнице вверх
 			printf("\n Вы благополучно выбрались из подземелья!\n");
 			strcpy(exit_reason, "Штатный выход(через лестницу)");
 			system("pause");
@@ -191,7 +193,7 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 			int was_alive = target_ent->is_alive; //запоминаем кем был объект и был ли он жив
 			enum EntityType ent_type = target_ent->type;
 
-			char under = map->field[map->hero_y][map->hero_x];
+		
 			can_move = interact_with_entity(game->player, target_ent, last_event, game->item_names);
 
 			if (was_alive == 1 && target_ent->is_alive == 0) {
@@ -221,9 +223,8 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 			game->player->stamina -= stamina_cost;
 		}
 	}
-	char under = map->field[map->hero_y][map->hero_x];
 	if (can_move) {
-		under = map->field[map->hero_y][map->hero_x];
+		map->field[map->hero_y][map->hero_x]= map->under_hero;
 		map->hero_x = new_x;
 		map->hero_y = new_y;
 
@@ -257,12 +258,14 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 		}
 
 		// запоминаем, что на новой клетке, и ставим туда героя
-		under = map->field[map->hero_y][map->hero_x];
+		map->under_hero = map->field[map->hero_y][map->hero_x];
 		map->field[map->hero_y][map->hero_x] = '@';
+
+		game->player->stats.total_steps++; //счетчик
 	}
 
 	// Дошли до лестницы вниз: строим новый этаж
-	if (under == 'D') {
+	if (map->under_hero == 'D') {
 		game->player->stamina -= 5;
 		game->current_hour++;
 		if (game->current_hour >= 24) { game->current_hour = 0;game->current_day++; }
@@ -273,11 +276,14 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 
 		free_map(map);   // старую карту больше не нужно хранить
 		(*depth)++;
+		if (*depth > game->player->stats.max_depth) { //счетчик 
+			game->player->stats.max_depth = *depth;
+		}
 		map = generate_dungeon(*depth);
 		*map_new = map;
 
 		// cнова запоминаем, что под героем на новом этаже, и ставим его
-		under = map->field[map->hero_y][map->hero_x];
+		map->under_hero = map->field[map->hero_y][map->hero_x];
 		map->field[map->hero_y][map->hero_x] = '@';
 		*is_mapped = 0; //можно рисовать карту снова
 		sprintf(last_event, " Вы спустились на глубину %d!Получено %d золота. (нажмите клавишу)", map->depth, reward);
@@ -296,7 +302,7 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 		strcpy(exit_reason, "Обморок");
 		game->player->gold /= 2;
 		game->player->stamina = 0;
-		game_over = 1;
+		*game_over = 1;
 		_getch();
 	}
 }
@@ -313,13 +319,15 @@ void start_adventure(struct GameState* game) {
 
 	struct Map* map = generate_dungeon(depth);
 	// Запоминаем, что лежит под героем, и ставим героя на карту
-	char under = map->field[map->hero_y][map->hero_x];
 	map->field[map->hero_y][map->hero_x] = '@';
 
 	int game_over = 0;
 	int is_mapped = 0;//нарисована ли карта на этом этаже
 	char last_event[256] = "Вы вошли в подземелье..."; //для лога событий
 	char key = 0;
+	time_t floor_start = time(NULL); //момент входа на эт
+	int old_depth = depth;
+
 	while (!game_over) {
 		render_game(map, game, last_event);
 		last_event[0] = '\0';
@@ -327,6 +335,25 @@ void start_adventure(struct GameState* game) {
 		key = player_input();
 
 		update_game(&map, game, key, last_event, &is_mapped, &game_over, &depth, &trees_get, &rock_get, &monsters_defeated, exit_reason);
+
+		if (depth != old_depth) {
+			time_t now = time(NULL);
+			double elapsed = difftime(now, floor_start);
+			if (game->player->stats.min_floor_time == 0.0 || elapsed < game->player->stats.min_floor_time) {
+				game->player->stats.min_floor_time = elapsed;
+			}
+			floor_start = now; 
+			old_depth = depth;
+		}
+	}
+	{
+		time_t now = time(NULL);
+		double elapsed = difftime(now, floor_start);
+		if (elapsed >= 1.0) {
+			if (game->player->stats.min_floor_time == 0.0 || elapsed < game->player->stats.min_floor_time) {
+				game->player->stats.min_floor_time = elapsed;
+			}
+		}
 	}
 
 	FILE* diary = fopen("diary.txt", "a");

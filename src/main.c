@@ -1,5 +1,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "utils.h"
+#include"map.h"
 #include "player.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -14,6 +15,8 @@
 int main() {
 	SetConsoleOutputCP(CP_UTF8);
 	SetConsoleCP(CP_UTF8);
+
+	time_t session_start = time(NULL);
 
 	struct GameState game;
 	game.player = NULL;
@@ -62,10 +65,15 @@ int main() {
 		switch (choice) {
 		case 0:
 			printf("Выход из игры.До скорой встречи!\n");
-			if (game.player != NULL) destroy_player(game.player);
+			if (game.player != NULL) {
+				game.player->stats.total_play_time += difftime(time(NULL), session_start);
+				destroy_player(game.player);
+			}
 			return 0;
 		case 1:
+			if(game.player != NULL){ game.player->stats.total_play_time += difftime(time(NULL), session_start); }
 			game.player = recreate_player(game.player);
+			session_start = time(NULL);
 			break;
 		case 2:
 			show_player_card(&game);

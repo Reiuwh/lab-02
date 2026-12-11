@@ -18,6 +18,7 @@ void sell_maps(struct GameState* game);
 void rest_and_sleep(struct GameState* game);
 void init_stats(struct Stats* s);
 void print_stats(struct Stats* s);
+void time_menu(struct GameState* game);
 
 struct Stats {
 	int total_steps;
