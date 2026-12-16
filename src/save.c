@@ -73,64 +73,89 @@ void load_game(struct GameState* game, const char* filename) {
     char name[MAX_NAME_LEN];
     int day, hour;
     long long saved_time_ll;
+ 
 
-    //чит имя
-    if (fgets(name,sizeof(name),file) == NULL) {
-        printf("\n Ошибка: Файл сохранения поврежден (имя)!\n");
-        free(p); fclose(file); return;
-    }
-    name[strcspn(name,"\r\n")]= '\0'; //
-    strcpy(p->farmer_name, name);
+// пропускаем первую строку "=== Сохранени
+if (fgets(name, sizeof(name), file) == NULL) {
+    printf("\n Ошибка: Файл сохранения поврежден!\n");
+    free(p); fclose(file); return;
+}
+// читаем имя
+if (fscanf(file, "Имя: %31[^\n]\n", p->farmer_name) != 1) {
+    printf("\n Ошибка: Файл поврежден (имя)!\n");
+    free(p); fclose(file); return;
+}
 
-    // чит баз статы
-    if (fscanf(file, "%d %d %d %d %d", &p->hp, &p->max_hp, &p->stamina, &p->max_stamina, &p->gold) != 5) {
-        printf("\n Ошибка: Файл поврежден (статы)!\n");
-        free(p); fclose(file); return;
-    }
-    fscanf(file, "%d %d %d %d", &p->map_drawn, &p->attack, &p->defense, &p->x);
-    fscanf(file, "%d", &p->y);
+// читаем базовые статы
+if (fscanf(file, "Здоровье: %d\n", &p->hp) != 1 ||
+    fscanf(file, "Макс.здоровье: %d\n", &p->max_hp) != 1 ||
+    fscanf(file, "Выносливоть: %d\n", &p->stamina) != 1 ||
+    fscanf(file, "Макс.выносливость: %d\n", &p->max_stamina) != 1 ||
+    fscanf(file, "Золото: %d\n", &p->gold) != 1 ||
+    fscanf(file, "Карты: %d\n", &p->map_drawn) != 1 ||
+    fscanf(file, "Атака: %d\n", &p->attack) != 1 ||
+    fscanf(file, "Защита: %d\n", &p->defense) != 1) {
+    printf("\n Ошибка: Файл поврежден (статы)!\n");
+    free(p); fclose(file); return;
+}
 
-    // чит инвентарь
-    for (int i = 0; i < Inventory_size; i++) {
-        fscanf(file, "%d", &p->inventory[i]);
-    }
+// читаем инвентарь (10 чисел через запятую)
+if (fscanf(file, "Инвентарь:%d, %d, %d, %d, %d, %d, %d, %d, %d, %d,\n",
+    &p->inventory[0], &p->inventory[1], &p->inventory[2], &p->inventory[3], &p->inventory[4],
+    &p->inventory[5], &p->inventory[6], &p->inventory[7], &p->inventory[8], &p->inventory[9]) != 10) {
+    printf("\n Ошибка: Файл поврежден (инвентарь)!\n");
+    free(p); fclose(file); return;
+}
 
-    // чит статистику
-    fscanf(file, "%d %d %d %d %d", &p->stats.total_steps, &p->stats.total_trees, &p->stats.total_rocks, &p->stats.total_heals, &p->stats.total_monsters);
-    fscanf(file, "%d %d %d", &p->stats.max_depth, &p->stats.max_dmg_dealt, &p->stats.max_dmg_taken);
-    fscanf(file, "%lf %lf", &p->stats.min_floor_time, &p->stats.total_play_time);
+// читаем статистику
+if (fscanf(file, "Сделано шагов: %d\n", &p->stats.total_steps) != 1 ||
+    fscanf(file, "Получено дерева: %d\n", &p->stats.total_trees) != 1 ||
+    fscanf(file, "Собрано камня: %d\n", &p->stats.total_rocks) != 1 ||
+    fscanf(file, "Использовано аптечек: %d\n", &p->stats.total_heals) != 1 ||
+    fscanf(file, "Убито монстров: %d\n", &p->stats.total_monsters) != 1 ||
+    fscanf(file, "Макс.глубина: %d\n", &p->stats.max_depth) != 1 ||
+    fscanf(file, "Макс. нанесенный урон: %d\n", &p->stats.max_dmg_dealt) != 1 ||
+    fscanf(file, "Макс. полученный урон: %d\n", &p->stats.max_dmg_taken) != 1 ||
+    fscanf(file, "Мин. время прохождаения этажа:%lf ; общее време в игре: %lf\n",
+        &p->stats.min_floor_time, &p->stats.total_play_time) != 2) {
+    printf("\n Ошибка: Файл поврежден (статистика)!\n");
+    free(p); fclose(file); return;
+}
 
-    //чит игровое время
-    fscanf(file, "%d %d", &day, &hour);
+// игровое время
+if (fscanf(file, "День: %d ; Час: %d\n", &day, &hour) != 2) {
+    printf("\n Ошибка: Файл поврежден (время)!\n");
+    free(p); fclose(file); return;
+}
 
-    // чит рил время (для офлайн-прогресса)
-    fscanf(file, "%lld", &saved_time_ll);
+// реальное время для офлайн-прогресса
+fscanf(file, "Реальное время: %lld\n", &saved_time_ll);
 
-    fclose(file); // Файл прочитан, закрываем
+fclose(file); // Файл прочитан, закрываем
 
-    //офлайн прогресс
-    time_t saved_time = (time_t)saved_time_ll;
-    time_t now = time(NULL);
-    double diff_seconds = difftime(now,saved_time);
+//офлайн прогресс
+ time_t saved_time = (time_t)saved_time_ll;
+ time_t now = time(NULL);
+ double diff_seconds = difftime(now,saved_time);
 
-    //перев сек в мин (целое число)
-    int diff_minutes = (int)(diff_seconds / 60);
+ //перев сек в мин (целое число)
+ int diff_minutes = (int)(diff_seconds / 60);
 
-    if (diff_minutes > 0) {
-        // огр: не более 24 часов (1440 минут)
-        if (diff_minutes > 1440) {
-            diff_minutes = 1440;
-        }
+if (diff_minutes > 0) {
+// огр: не более 24 часов (1440 минут)
+if (diff_minutes > 1440) {
+    diff_minutes = 1440;
+}
 
-        // 2 золота за каждую минуту
-        int earned_gold = diff_minutes * 2;
-        p->gold += earned_gold;
+// 2 золота за каждую минуту
+int earned_gold = diff_minutes * 2;
+p->gold += earned_gold;
 
-        printf("\n === ОФЛАЙН-ПРОГРЕСС ===\n");
-        printf(" Вы отсутствовали %d минут.\n", diff_minutes);
-        printf(" Ваша ферма заработала %d золота!\n", earned_gold);
-        printf(" ------------------------\n");
-    }
+printf("\n === ОФЛАЙН-ПРОГРЕСС ===\n");
+printf(" Вы отсутствовали %d минут.\n", diff_minutes);
+printf(" Ваша ферма заработала %d золота!\n", earned_gold);
+printf(" ------------------------\n");
+}
 
     if (game->player != NULL) {
         destroy_player(game->player);

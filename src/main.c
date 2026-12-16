@@ -1,4 +1,5 @@
 #define _CRT_SECURE_NO_WARNINGS
+#include "save.h"
 #include "utils.h"
 #include"map.h"
 #include "player.h"
@@ -52,12 +53,15 @@ int main() {
 			"[8] Записать состояние в дневник\n"
 			"[9] Обработать письмо NPC\n"
 			"[10] Отправиться в приключение (Подземелье)\n"
-			"[11] Продать карты\n"// новый пункт
-			"[12] Управление временем\n");
+			"[11] Продать карты\n"
+			"[12] Управление временем\n"
+			"[13] Сохрнить персонажа\n"
+			"[14] Загрузить персонажа\n"
+			"[15] Посмотреть статистику\n");
 
 		choice = safe_input_int("Выберите пункт:");
 		
-		if (choice >= 3 && choice <= 12 && game.player == NULL) {
+		if (choice >= 3 && choice <= 15 && game.player == NULL) {
 			printf("\n Сначала создайте персонажа(пункт 1)!\n");
 			continue;
 		}
@@ -118,6 +122,23 @@ int main() {
 			time_menu(&game);
 			break;
 
+		case 13:
+			save_game(&game, "save.txt");
+			break;
+
+		case 14:
+			if (game.player != NULL) {
+				game.player->stats.total_play_time += difftime(time(NULL), session_start);
+			}
+			load_game(&game, "save.txt");
+			session_start = time(NULL);
+			break;
+
+		case 15:
+			if (game.player != NULL) {
+				print_stats(&game.player->stats);
+			}
+			break;
 		default:
 			printf(" Такого пункта нет. Попробуйте снова.\n");
 			break;
