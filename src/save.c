@@ -19,16 +19,16 @@ void save_game(struct GameState* game, const char* filename) {
 	}
 	struct Player* p = game->player;
 
-    fprintf(file, "=== Сохранение ===");
+    fprintf(file, "=== Сохранение ===\n");
 	fprintf(file, "Имя: %s\n", p->farmer_name);
 	fprintf(file, "Здоровье: %d\n", p->hp);
     fprintf(file, "Макс.здоровье: %d\n", p->max_hp);
     fprintf(file, "Выносливоть: %d\n", p->stamina);
     fprintf(file, "Макс.выносливость: %d\n", p->max_stamina);
     fprintf(file, "Золото: %d\n",p->gold);
-	fprintf(file, "%d %d %d %d\n", p->map_drawn);
-    fprintf(file, "%d %d %d %d\n",p->attack);
-    fprintf(file, "%d %d %d %d\n", p->defense);
+	fprintf(file, "Карт нарисовано: %d\n", p->map_drawn);
+    fprintf(file, "Атака: %d\n",p->attack);
+    fprintf(file, "Защита: %d\n", p->defense);
 	
     fprintf(file, "Инвентарь:");
 	for (int i = 0; i < Inventory_size;i++) {
@@ -50,6 +50,7 @@ void save_game(struct GameState* game, const char* filename) {
 
     //сохр время в игре
     fprintf(file, "День: %d ; Час: %d\n", game->current_day, game->current_hour);
+    fprintf(file, "Реальное время: %lld\n", (long long)time(NULL));
 
     fclose(file);
     printf("\n Игра успешно сохранена в файл %s!\n", filename);
@@ -92,7 +93,7 @@ if (fscanf(file, "Здоровье: %d\n", &p->hp) != 1 ||
     fscanf(file, "Выносливоть: %d\n", &p->stamina) != 1 ||
     fscanf(file, "Макс.выносливость: %d\n", &p->max_stamina) != 1 ||
     fscanf(file, "Золото: %d\n", &p->gold) != 1 ||
-    fscanf(file, "Карты: %d\n", &p->map_drawn) != 1 ||
+    fscanf(file, "Карт нарисовано: %d\n", &p->map_drawn) != 1 ||
     fscanf(file, "Атака: %d\n", &p->attack) != 1 ||
     fscanf(file, "Защита: %d\n", &p->defense) != 1) {
     printf("\n Ошибка: Файл поврежден (статы)!\n");
@@ -129,7 +130,9 @@ if (fscanf(file, "День: %d ; Час: %d\n", &day, &hour) != 2) {
 }
 
 // реальное время для офлайн-прогресса
-fscanf(file, "Реальное время: %lld\n", &saved_time_ll);
+if (fscanf(file, "Реальное время: %lld\n", &saved_time_ll) != 1) {
+    saved_time_ll = 0;
+}
 
 fclose(file); // Файл прочитан, закрываем
 
@@ -141,7 +144,7 @@ fclose(file); // Файл прочитан, закрываем
  //перев сек в мин (целое число)
  int diff_minutes = (int)(diff_seconds / 60);
 
-if (diff_minutes > 0) {
+if (saved_time_ll > 0 && diff_minutes > 0) {
 // огр: не более 24 часов (1440 минут)
 if (diff_minutes > 1440) {
     diff_minutes = 1440;

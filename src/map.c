@@ -201,10 +201,10 @@ void update_game(struct Map** map_new, struct GameState* game, char key, char* l
 					(*monsters_defeated)++;
 				}
 				else if (ent_type == ENT_TREE) {
-					*(trees_get)++;
+					(*trees_get)++;
 				}
 				else if (ent_type == ENT_ROCK) {
-					*(rock_get)++;
+					(*rock_get)++;
 				}
 			}
 			//если объект уничтожен - стираем с карты

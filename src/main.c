@@ -13,7 +13,7 @@
 
 
 
-int main() {
+int main(int argc,char* argv[]) {
 	SetConsoleOutputCP(CP_UTF8);
 	SetConsoleCP(CP_UTF8);
 
@@ -27,7 +27,11 @@ int main() {
 	srand(time(NULL)); // инициализация случайных чисел (для карты)
 	load_items("items.txt",game.item_names);
 
-
+	if (argc > 1) {
+		printf("Загружен профиль из файла: %s\n", argv[1]);
+		load_game(&game, argv[1]);
+		session_start = time(NULL);
+	}
 
 
 
@@ -61,7 +65,7 @@ int main() {
 
 		choice = safe_input_int("Выберите пункт:");
 		
-		if (choice >= 3 && choice <= 15 && game.player == NULL) {
+		if (choice >= 3 && choice <= 15 && choice != 14 && game.player == NULL) {
 			printf("\n Сначала создайте персонажа(пункт 1)!\n");
 			continue;
 		}
