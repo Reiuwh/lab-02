@@ -85,6 +85,10 @@ void put_item(int inv[]) {
 		return;
 	}
 	int item_id = safe_input_int("Введите ID предмета: ");
+	if (item_id < 0 || item_id >= MAX_ITEMS) {
+		printf("Ошибка: такого ID предмета нет!\n");
+		return;
+	}
 	inv[index] = item_id;
 	printf("Предмет успешно положен в слот %d.\n", index);
 }
@@ -205,14 +209,14 @@ if (strlen(name) == 0) {
 // 3. Создаём нового и отдаём его
 return create_player(name);
 }
-void destroy_player(struct Player* player){
-	if (player == NULL) {
+void destroy_player(struct Player** player){
+	if (player == NULL || *player == NULL) {
 		return;
 	}
-	print_stats(&player->stats);
-	printf("Память структуры по адресу %p отчищена \n" , (void*)player);
+	print_stats(&(*player)->stats);
+	printf("Память структуры по адресу %p отчищена \n" , (void*)*player);
 	free(player);
-	player = NULL; //обнуляем указатель чтоб избежать исп освобожд памяти в будущем
+	*player = NULL; //обнуляем указатель чтоб избежать исп освобожд памяти в будущем
 }
 
 //функция карточки персонажа

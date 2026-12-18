@@ -6,6 +6,57 @@
 #include<string.h>
 #include<time.h>
 
+//проверка корректности данных загруженного персонажа
+int validate_player(struct Player* p) {
+
+    if (p->hp < 0 || p->hp > p->max_hp) {
+        return 0;
+    }
+
+    if (p->max_hp <= 0) {
+        return 0;
+    }
+
+    if (p->stamina < 0 || p->stamina > p->max_stamina) {
+        return 0;
+    }
+
+    if (p->max_stamina <= 0) {
+        return 0;
+    }
+
+    if (p->gold < 0 || p->map_drawn < 0) {
+        return 0;
+    }
+
+    if (p->attack < 0 || p->defense < 0) {
+        return 0;
+    }
+
+    // проверяем значения инвентаря
+    for (int i = 0; i < Inventory_size; i++) {
+        if (p->inventory[i] < 0 || p->inventory[i] >= MAX_ITEMS) {
+            return 0;
+        }
+    }
+
+    // проверяем статистику
+    if (p->stats.total_steps < 0 ||
+        p->stats.total_trees < 0 ||
+        p->stats.total_rocks < 0 ||
+        p->stats.total_heals < 0 ||
+        p->stats.total_monsters < 0 ||
+        p->stats.max_depth < 0 ||
+        p->stats.max_dmg_dealt < 0 ||
+        p->stats.max_dmg_taken < 0 ||
+        p->stats.min_floor_time < 0 ||
+        p->stats.total_play_time < 0) {
+        return 0;
+    }
+
+    return 1;
+}
+
 void save_game(struct GameState* game, const char* filename) {
 	if (game->player == NULL) {
 		printf("\n Ошибка: Нет персонажа для сохранения!\n");
@@ -135,6 +186,12 @@ if (fscanf(file, "Реальное время: %lld\n", &saved_time_ll) != 1) {
 }
 
 fclose(file); // Файл прочитан, закрываем
+// проверяем корректность загруженных данных
+if (!validate_player(p)) {
+    printf("\n Ошибка: сохранение содержит некорректные данные!\n");
+    free(p);
+    return;
+}
 
 //офлайн прогресс
  time_t saved_time = (time_t)saved_time_ll;
@@ -161,8 +218,9 @@ printf(" ------------------------\n");
 }
 
     if (game->player != NULL) {
-        destroy_player(game->player);
+        destroy_player(&game->player);
     }
+    game->player = p;
 
     //присв новые данные
     game->player = p;
